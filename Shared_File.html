@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>system_update</title>
+<style>
+body{
+    margin:0;
+    background:black;
+    color:#00ff00;
+    font-family:monospace;
+    overflow:hidden;
+    transition:background 0.5s,color 0.5s;
+}
+#terminal{
+    padding:40px;
+    font-size:15px;
+    line-height:1.5;
+    height:100vh;
+    overflow-y:auto;
+}
+input{
+    background:black;
+    color:#00ff00;
+    border:1px solid #00ff00;
+    padding:8px;
+    font-family:monospace;
+}
+button{
+    background:black;
+    color:#00ff00;
+    border:1px solid #00ff00;
+    padding:8px;
+    cursor:pointer;
+}
+.red{ color:red; font-weight:bold; }
+.flash{
+    animation:flash 0.2s infinite;
+}
+@keyframes flash{
+    0%{background:black;}
+    50%{background:#200000;}
+    100%{background:black;}
+}
+</style>
+</head>
+<body>
+
+<div id="terminal"></div>
+
+<script>
+const terminal=document.getElementById("terminal");
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function randomString(len){
+    const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let s="";
+    for(let i=0;i<len;i++){
+        s+=chars[Math.floor(Math.random()*chars.length)];
+    }
+    return s;
+}
+
+async function typeFast(text,color=""){
+    let line=document.createElement("div");
+    if(color) line.className=color;
+    terminal.appendChild(line);
+
+    for(let i=0;i<text.length;i++){
+        line.innerHTML+=text[i];
+        terminal.scrollTop = terminal.scrollHeight; // AUTO SCROLL
+        await sleep(5 + Math.random()*10);
+    }
+}
+
+async function getBattery(){
+    if(navigator.getBattery){
+        const b=await navigator.getBattery();
+        return Math.floor(b.level*100);
+    }
+    return "unknown";
+}
+
+function askName(){
+    terminal.innerHTML=`
+        <div>enter your name to continue:</div>
+        <input id="nameInput" autocomplete="off">
+        <button onclick="start()">enter</button>
+    `;
+}
+
+async function start(){
+    const name=document.getElementById("nameInput").value.trim();
+    if(!name) return;
+
+    localStorage.setItem("nodeUser",name);
+    localStorage.setItem("visitCount",1);
+    terminal.innerHTML="";
+    run(name);
+}
+
+async function bruteForce(){
+    for(let i=0;i<50;i++){
+        await typeFast("attempt "+(i+1)+": "+randomString(14));
+        await sleep(20);
+    }
+}
+
+async function run(name){
+
+    try{ await document.documentElement.requestFullscreen(); }catch(e){}
+
+    await typeFast("[INIT] breach protocol engaged");
+    await sleep(200);
+
+    await typeFast("[SCAN] OS: "+navigator.platform);
+    await sleep(150);
+
+    await typeFast("[SCAN] Resolution: "+screen.width+"x"+screen.height);
+    await sleep(150);
+
+    await typeFast("[SCAN] Timezone: "+Intl.DateTimeFormat().resolvedOptions().timeZone);
+    await sleep(200);
+
+    const battery=await getBattery();
+    await typeFast("[SCAN] Battery: "+battery+"%");
+    await sleep(300);
+
+    await typeFast("[EXEC] launching brute force...");
+    await sleep(300);
+
+    await bruteForce();
+
+    await sleep(400);
+    await typeFast(name+"...", "red");
+    await sleep(700);
+
+    await typeFast("why did you come back?", "red");
+    await sleep(1000);
+
+    document.body.classList.add("flash");
+
+    await typeFast("[ROOT] ACCESS GRANTED", "red");
+    await sleep(1500);
+
+    document.body.innerHTML=`
+    <div style="text-align:center;margin-top:150px;color:white;font-family:monospace;">
+        <h1>😂 RELAX ${name}</h1>
+        <p>It's just a prank.</p>
+    </div>
+    `;
+}
+
+const savedName=localStorage.getItem("nodeUser");
+let visitCount=parseInt(localStorage.getItem("visitCount")||0);
+
+if(savedName){
+    visitCount++;
+    localStorage.setItem("visitCount",visitCount);
+    terminal.innerHTML="<div>welcome back, "+savedName+"...</div>";
+    setTimeout(()=>{
+        terminal.innerHTML="";
+        run(savedName);
+    },1200);
+}else{
+    askName();
+}
+</script>
+
+</body>
+</html>
